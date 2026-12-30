@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>네온 오락실 1989 — Retro Arcade Center</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕹️</text></svg>" />
+    <script type="module" crossorigin src="./assets/index-tWZMtgYn.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/vendor-three-82-LrJVf.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CIPndif8.css">
+  </head>
+  <body>
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+    <div id="popups-layer"></div>
+
+    <!-- Top HUD -->
+    <header id="hud-top">
+      <div class="hud-left">
+        <div class="hud-pill brand-pill">🕹️ 네온 오락실 1989</div>
+        <div class="hud-pill coin-pill" id="hud-coins">🪙 <span>25</span></div>
+        <div class="hud-pill ticket-pill" id="hud-tickets">🎟️ <span>50</span></div>
+        <button class="hud-btn" id="btn-inventory" title="내 아이템/인형">🧸 <span id="hud-prizes">0</span></button>
+        <button class="hud-btn" id="btn-bgm" title="배경음악 켜기/끄기">🎵</button>
+        <button class="hud-btn" id="btn-mute" title="전체 소리 켜기/끄기">🔊</button>
+        <button class="hud-btn" id="btn-quality" title="그래픽 화질 전환">⚡ 고화질</button>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn gold-btn" id="btn-missions">🏆 미션</button>
+        <button class="hud-btn accent-btn" id="btn-map">📍 기기 목록</button>
+      </div>
+    </header>
+
+    <!-- Compact Daily Missions Floating Card (desktop top-right, toggleable on mobile) -->
+    <aside id="mission-card" class="mission-card">
+      <div class="mission-title">🎯 오늘의 도전</div>
+      <div id="mission-list"></div>
+    </aside>
+
+    <!-- Desktop Controls Hint -->
+    <div id="hud-controls-hint">
+      WASD / 방향키 이동 · 마우스 드래그 시점 · <b>E</b> 기기 플레이
+    </div>
+
+    <!-- Roblox-style Proximity Prompt -->
+    <button id="proximity-prompt" class="hidden" type="button">
+      <span class="prompt-key">E</span>
+      <span class="prompt-body">
+        <strong id="prompt-title">STAR VORTEX</strong>
+        <small id="prompt-sub">종스크롤 슈팅 · 1 코인</small>
+      </span>
+    </button>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls">
+      <div id="joystick-zone">
+        <div id="joystick-base">
+          <div id="joystick-knob"></div>
+        </div>
+      </div>
+      <div id="mobile-actions">
+        <button id="mobile-play-btn" type="button" class="mobile-action-btn">플레이<br /><small>E</small></button>
+      </div>
+    </div>
+
+    <!-- Machine Directory Modal -->
+    <div id="map-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🕹️ 오락실 기기 목록</h2>
+          <button class="close-btn" data-close="map-modal">✕</button>
+        </div>
+        <p class="modal-desc">원하는 기기를 누르면 바로 앞으로 이동합니다.</p>
+        <div id="map-list" class="map-grid"></div>
+      </div>
+    </div>
+
+    <!-- Prize Inventory Modal -->
+    <div id="inventory-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🧸 내 컬렉션 (인형 & 경품)</h2>
+          <button class="close-btn" data-close="inventory-modal">✕</button>
+        </div>
+        <div id="inventory-list" class="inventory-grid"></div>
+      </div>
+    </div>
+
+    <!-- Prize Counter (Ticket Exchange) Modal -->
+    <div id="prize-shop-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🎟️ 경품 교환소 (보유: <span id="shop-tickets">50</span> 티켓)</h2>
+          <button class="close-btn" data-close="prize-shop-modal">✕</button>
+        </div>
+        <p class="modal-desc">게임을 플레이해 모은 실력 보상 티켓으로 레어 아이템을 교환하세요!</p>
+        <div id="shop-list" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- Coin Exchange Modal -->
+    <div id="exchange-modal" class="modal-backdrop hidden">
+      <div class="modal-card compact-card">
+        <div class="modal-header">
+          <h2>🪙 동전교환기</h2>
+          <button class="close-btn" data-close="exchange-modal">✕</button>
+        </div>
+        <p class="modal-desc">무료 코인을 바로 충전할 수 있습니다.</p>
+        <div class="exchange-actions">
+          <button class="neon-btn cyan" id="btn-add-10">+10 코인 충전</button>
+          <button class="neon-btn gold" id="btn-add-30">+30 코인 충전</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRT Upright Arcade Cabinet Overlay -->
+    <div id="crt-overlay" class="game-overlay hidden">
+      <div class="crt-shell">
+        <div class="crt-header">
+          <div class="crt-title-wrap">
+            <span class="crt-badge">CRT ARCADE</span>
+            <h2 id="crt-title">STAR VORTEX</h2>
+            <span id="crt-korean">스타 보텍스</span>
+          </div>
+          <div class="crt-header-right">
+            <span class="mini-coin">🪙 <b id="crt-coins">25</b></span>
+            <button class="close-btn" id="crt-exit">나가기 (ESC)</button>
+          </div>
+        </div>
+
+        <div class="crt-body">
+          <div class="crt-bezel">
+            <canvas id="crt-canvas" width="360" height="440"></canvas>
+            <div class="crt-scanlines"></div>
+          </div>
+
+          <div class="crt-side">
+            <button class="neon-btn gold big-coin-btn" id="crt-insert-coin">🪙 코인 투입 (1 코인)</button>
+            <div class="crt-hint" id="crt-hint">← → 이동 · SPACE 발사</div>
+            <div class="fighter-movelist hidden" id="fighter-movelist">
+              <h4>💥 파티 난투 조작 (커맨드 없음!)</h4>
+              <div><b>←→↑↓ / WASD</b> 이동 · <b>J / 점프 버튼</b> 2단 점프</div>
+              <div><b>SPACE / Z</b> 펀치 (꾹 누르면 강타!)</div>
+              <div><b>X</b> 잡아서 던지기 · <b>C</b> 게이지 100% 스페셜!</div>
+              <div><b>%가 높을수록</b> 멀리 날아가요! 무대 밖으로 날리면 KO!</div>
+            </div>
+            <div class="highscore-box">
+              <h3>🏆 HIGH SCORES</h3>
+              <ol id="crt-highscores"></ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- On-screen Arcade Stick & Buttons (including HOLD!) -->
+        <div class="crt-touch-pad" id="crt-touch-pad">
+          <div class="pad-dpad">
+            <button class="pad-btn" data-pad="up">▲</button>
+            <div class="pad-mid">
+              <button class="pad-btn" data-pad="left">◀</button>
+              <button class="pad-btn" data-pad="down">▼</button>
+              <button class="pad-btn" data-pad="right">▶</button>
+            </div>
+          </div>
+          <div class="fighter-6btn hidden" id="fighter-6btn">
+            <button class="pad-btn f-btn" data-bbtn="punch">👊 펀치<small>꾹=강타</small></button>
+            <button class="pad-btn f-btn k-btn" data-bbtn="grab">🤼 잡기<small>X</small></button>
+            <button class="pad-btn f-btn" data-bbtn="special">⭐ 스페셜<small>C</small></button>
+            <button class="pad-btn f-btn k-btn" data-bbtn="jump">⬆️ 점프<small>J</small></button>
+          </div>
+          <div class="pad-actions" id="crt-std-actions">
+            <button class="pad-btn hold-btn" id="pad-hold-btn">HOLD<small>C</small></button>
+            <button class="pad-btn alt-btn" data-pad="alt">B<small>회전</small></button>
+            <button class="pad-btn fire-btn" data-pad="fire">A<small>발사/드롭</small></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Crane Machine HUD Overlay -->
+    <div id="crane-overlay" class="crane-hud hidden">
+      <div class="crane-top-bar">
+        <div>
+          <strong>★ UFO CATCHER 89 <span id="crane-cam-badge" class="cam-badge">정면 시점</span></strong>
+          <span id="crane-status">코인을 넣으면 탑다운 시점으로 조준할 수 있어요!</span>
+        </div>
+        <div class="crane-top-right">
+          <span class="mini-coin">🪙 <b id="crane-coins">25</b></span>
+          <button class="close-btn" id="crane-exit">나가기 (ESC)</button>
+        </div>
+      </div>
+
+      <div class="crane-bottom-bar">
+        <div class="crane-dpad">
+          <button class="pad-btn" data-crane="up">▲</button>
+          <div class="pad-mid">
+            <button class="pad-btn" data-crane="left">◀</button>
+            <button class="pad-btn" data-crane="down">▼</button>
+            <button class="pad-btn" data-crane="right">▶</button>
+          </div>
+        </div>
+        <div class="crane-main-btns">
+          <button class="neon-btn gold" id="crane-coin-btn">🪙 코인 투입 (2 코인)</button>
+          <button class="neon-btn pink" id="crane-drop-btn" disabled>🪝 뽑기! (SPACE)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Whack-a-Bot Transparent HUD Overlay (live 3D camera + 3D hammer & bots!) -->
+    <div id="whack-overlay" class="crane-hud hidden">
+      <div class="crane-top-bar whack-top-bar">
+        <div class="whack-hud-stats">
+          <strong>🔨 WHACK-A-BOT 3D <span id="whack-fever-badge" class="fever-badge hidden">🔥 FEVER x2!</span></strong>
+          <div class="whack-nums">
+            <span>점수 <b id="whack-score">0</b></span>
+            <span>시간 <b id="whack-time">30.0s</b></span>
+            <span>콤보 <b id="whack-combo">0</b></span>
+          </div>
+        </div>
+        <div class="crane-top-right">
+          <span class="mini-coin">🪙 <b id="whack-coins">25</b></span>
+          <button class="close-btn" id="whack-exit">나가기 (ESC)</button>
+        </div>
+      </div>
+
+      <div class="crane-bottom-bar whack-bottom-bar">
+        <button class="neon-btn gold" id="whack-start-btn">🪙 시작하기 (1 코인)</button>
+        <span class="pong-tip">튀어나온 3D 로봇을 직접 클릭/터치하거나 숫자키 1~9로 망치질!</span>
+      </div>
+    </div>
+
+    <!-- Hyper Air Pong Overlay -->
+    <div id="airpong-overlay" class="game-overlay hidden">
+      <div class="pong-shell">
+        <div class="crt-header">
+          <div class="crt-title-wrap">
+            <span class="crt-badge cyan">TABLE ARCADE</span>
+            <h2>HYPER AIR PONG</h2>
+            <span>하이퍼 에어 핑퐁</span>
+          </div>
+          <div class="crt-header-right">
+            <span class="mini-coin">🪙 <b id="pong-coins">25</b></span>
+            <button class="close-btn" id="pong-exit">나가기 (ESC)</button>
+          </div>
+        </div>
+
+        <div class="pong-scoreboard">
+          <div class="score-team cpu">CPU <b id="pong-cpu-score">0</b></div>
+          <div class="score-vs">7점 선취</div>
+          <div class="score-team player">YOU <b id="pong-player-score">0</b></div>
+        </div>
+
+        <div class="pong-stage">
+          <canvas id="pong-canvas" width="400" height="600"></canvas>
+        </div>
+
+        <div class="pong-footer">
+          <button class="neon-btn gold" id="pong-start-btn">🪙 경기 시작 (1 코인)</button>
+          <span class="pong-tip">마우스·터치 드래그 또는 WASD로 말렛 조작</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Unified Standalone Mini-Game Overlay (Dance, Punch, Racing, Gun, Basketball, Skee-Ball) -->
+    <div id="mini-overlay" class="game-overlay hidden">
+      <div class="mini-shell">
+        <div class="crt-header">
+          <div class="crt-title-wrap">
+            <span class="crt-badge" id="mini-badge">ARCADE</span>
+            <h2 id="mini-title">BEAT STEP 89</h2>
+            <span id="mini-korean">비트 스텝 89</span>
+          </div>
+          <div class="crt-header-right">
+            <span class="mini-coin">🪙 <b id="mini-coins">25</b></span>
+            <button class="close-btn" id="mini-exit">나가기 (ESC)</button>
+          </div>
+        </div>
+
+        <div class="mini-body">
+          <div class="mini-stage">
+            <canvas id="mini-canvas" width="480" height="560"></canvas>
+          </div>
+          <div class="crt-side mini-side">
+            <button class="neon-btn gold big-coin-btn" id="mini-start-btn">🪙 시작하기 (1 코인)</button>
+            <div class="crt-hint" id="mini-hint">조작 안내</div>
+            <div class="highscore-box">
+              <h3>🏆 HIGH SCORES</h3>
+              <ol id="mini-highscores"></ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-action-bar" id="mini-action-bar"></div>
+      </div>
+    </div>
+
+    <!-- Photo Sticker Booth (프리쿠라) Overlay -->
+    <div id="photo-booth-overlay" class="game-overlay hidden">
+      <div class="booth-shell">
+        <div class="crt-header">
+          <div class="crt-title-wrap">
+            <span class="crt-badge pink">PURIKURA</span>
+            <h2>PHOTO STICKER BOOTH</h2>
+            <span>📸 스티커 사진 부스</span>
+          </div>
+          <div class="crt-header-right">
+            <button class="close-btn" id="booth-exit">나가기 (ESC)</button>
+          </div>
+        </div>
+
+        <div class="booth-body">
+          <div class="booth-canvas-wrap">
+            <canvas id="booth-canvas" width="380" height="440"></canvas>
+            <small class="booth-tip">사진 위를 클릭/터치해 선택한 스티커를 붙이세요!</small>
+          </div>
+
+          <div class="booth-controls">
+            <div class="booth-group">
+              <label>🖼️ 프레임</label>
+              <div class="booth-row" id="booth-frames">
+                <button class="booth-chip active" data-frame="0">네온 1989</button>
+                <button class="booth-chip" data-frame="1">하트 핑크</button>
+                <button class="booth-chip" data-frame="2">사이버</button>
+                <button class="booth-chip" data-frame="3">스타 골드</button>
+              </div>
+            </div>
+
+            <div class="booth-group">
+              <label>✨ 스티커 도장</label>
+              <div class="booth-row" id="booth-stickers"></div>
+            </div>
+
+            <div class="booth-group">
+              <label>✏️ 문구 입력</label>
+              <input id="booth-caption" class="booth-input" type="text" maxlength="26" value="NEON ARCADE 1989 ★" />
+            </div>
+
+            <div class="booth-actions">
+              <button class="neon-btn cyan" id="booth-snap-btn">📸 아바타 촬영</button>
+              <button class="neon-btn gold" id="booth-save-btn">💾 앨범 저장</button>
+              <button class="booth-chip" id="booth-download-btn">⬇️ PNG</button>
+              <button class="booth-chip" id="booth-clear-btn">🧹 스티커 초기화</button>
+            </div>
+
+            <div class="booth-album-wrap">
+              <label>📒 내 포토 앨범 (<span id="booth-album-count">0</span>)</label>
+              <div id="booth-album-grid" class="booth-album-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
